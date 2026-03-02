@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>리더와 코드 맞추기 진단</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Bebas+Neue&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --yellow: #F5C518;
+    --green: #2ECC71;
+    --blue: #1A6DFF;
+    --dark: #0D1B2A;
+    --light: #F8FAFF;
+    --card-bg: #ffffff;
+    --border: #E8EDF5;
+    --text: #1A2340;
+    --muted: #6B7A99;
+  }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--light);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--dark);
+    padding: 28px 40px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    right: -60px; top: -60px;
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    background: var(--blue);
+    opacity: 0.15;
+  }
+  .header::after {
+    content: '';
+    position: absolute;
+    right: 80px; bottom: -80px;
+    width: 180px; height: 180px;
+    border-radius: 50%;
+    background: var(--yellow);
+    opacity: 0.12;
+  }
+  .header-icon {
+    width: 48px; height: 48px;
+    background: var(--blue);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+  .header-title {
+    color: #fff;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+  .header-sub {
+    color: rgba(255,255,255,0.5);
+    font-size: 13px;
+    margin-top: 3px;
+  }
+
+  /* SCREENS */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* INTRO */
+  .intro-wrap {
+    max-width: 680px;
+    margin: 60px auto;
+    padding: 0 24px;
+    text-align: center;
+  }
+  .intro-badge {
+    display: inline-block;
+    background: rgba(26,109,255,0.1);
+    color: var(--blue);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 16px;
+    border-radius: 20px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+  .intro-title {
+    font-size: 38px;
+    font-weight: 900;
+    line-height: 1.2;
+    color: var(--dark);
+    margin-bottom: 16px;
+  }
+  .intro-title span { color: var(--blue); }
+  .intro-desc {
+    font-size: 16px;
+    color: var(--muted);
+    line-height: 1.8;
+    margin-bottom: 40px;
+  }
+  .type-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 40px;
+    text-align: left;
+  }
+  .type-card {
+    padding: 14px 18px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .type-card.yellow { background: rgba(245,197,24,0.15); color: #8B6E00; border-left: 4px solid var(--yellow); }
+  .type-card.green { background: rgba(46,204,113,0.12); color: #1a7a46; border-left: 4px solid var(--green); }
+  .type-card .num { font-size: 11px; opacity: 0.7; margin-bottom: 3px; }
+  .start-btn {
+    background: var(--blue);
+    color: white;
+    border: none;
+    padding: 18px 56px;
+    font-size: 17px;
+    font-weight: 700;
+    border-radius: 16px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s;
+    letter-spacing: -0.3px;
+  }
+  .start-btn:hover { background: #0052d4; transform: translateY(-2px); box-shadow: 0 8px 24px rgba(26,109,255,0.35); }
+
+  /* QUIZ */
+  .quiz-wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 32px 24px 80px;
+  }
+  .progress-bar-wrap {
+    background: var(--border);
+    border-radius: 99px;
+    height: 8px;
+    margin-bottom: 32px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--blue), #6C8EFF);
+    border-radius: 99px;
+    transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+  }
+  .progress-label {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    font-weight: 500;
+  }
+  .section-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+  .section-badge.left { background: rgba(245,197,24,0.2); color: #7a5f00; }
+  .section-badge.right { background: rgba(46,204,113,0.15); color: #1a6b38; }
+  .question-card {
+    background: var(--card-bg);
+    border-radius: 20px;
+    padding: 32px;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.06);
+    margin-bottom: 20px;
+    border: 1px solid var(--border);
+    animation: fadeSlide 0.35s ease;
+  }
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .question-number {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 600;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+  .question-text {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.6;
+    margin-bottom: 28px;
+    color: var(--dark);
+  }
+  .likert-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .likert-option {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    border-radius: 12px;
+    border: 2px solid var(--border);
+    cursor: pointer;
+    transition: all 0.18s;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .likert-option:hover { border-color: var(--blue); background: rgba(26,109,255,0.04); }
+  .likert-option.selected { border-color: var(--blue); background: rgba(26,109,255,0.08); color: var(--blue); }
+  .likert-option input { display: none; }
+  .likert-dot {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .likert-option.selected .likert-dot::after {
+    content: '';
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--blue);
+  }
+  .quiz-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 28px;
+  }
+  .nav-btn {
+    background: none;
+    border: 2px solid var(--border);
+    padding: 12px 28px;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.18s;
+    color: var(--muted);
+  }
+  .nav-btn:hover { border-color: var(--muted); color: var(--text); }
+  .nav-btn.primary {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: white;
+  }
+  .nav-btn.primary:hover { background: #0052d4; }
+  .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  /* RESULTS */
+  .result-wrap {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 32px 24px 80px;
+  }
+  .result-header {
+    text-align: center;
+    margin-bottom: 40px;
+  }
+  .result-header h2 {
+    font-size: 32px;
+    font-weight: 900;
+    color: var(--dark);
+    margin-bottom: 10px;
+  }
+  .result-header p { color: var(--muted); font-size: 15px; }
+
+  .chart-section {
+    background: white;
+    border-radius: 20px;
+    padding: 32px;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.06);
+    border: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .chart-section h3 {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--dark);
+    margin-bottom: 24px;
+  }
+  .chart-container { position: relative; height: 320px; }
+
+  .type-results-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .type-result-card {
+    background: white;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+    border: 1px solid var(--border);
+  }
+  .type-result-card .label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+  }
+  .type-result-card .name { font-size: 18px; font-weight: 800; margin-bottom: 4px; }
+  .type-result-card .score {
+    font-size: 36px;
+    font-weight: 900;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+  .type-result-card.yellow-card .label { color: #8B6E00; }
+  .type-result-card.yellow-card .score { color: var(--yellow); }
+  .type-result-card.green-card .label { color: #1a7a46; }
+  .type-result-card.green-card .score { color: var(--green); }
+  .score-bar-bg {
+    background: var(--border);
+    border-radius: 99px;
+    height: 8px;
+    overflow: hidden;
+    margin-top: 10px;
+  }
+  .score-bar { height: 100%; border-radius: 99px; }
+  .yellow-bar { background: var(--yellow); }
+  .green-bar { background: var(--green); }
+
+  .feedback-section {
+    background: white;
+    border-radius: 20px;
+    padding: 32px;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.06);
+    border: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .feedback-section h3 { font-size: 18px; font-weight: 800; margin-bottom: 20px; color: var(--dark); }
+  .feedback-item {
+    display: flex;
+    gap: 14px;
+    padding: 16px;
+    border-radius: 12px;
+    margin-bottom: 12px;
+    background: var(--light);
+    border-left: 4px solid transparent;
+  }
+  .feedback-item.gap-alert { border-left-color: #FF6B6B; background: rgba(255,107,107,0.06); }
+  .feedback-item.match-ok { border-left-color: var(--green); background: rgba(46,204,113,0.06); }
+  .feedback-icon { font-size: 20px; flex-shrink: 0; margin-top: 2px; }
+  .feedback-title { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+  .feedback-desc { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+  .restart-btn {
+    display: block;
+    width: 100%;
+    text-align: center;
+    background: var(--dark);
+    color: white;
+    border: none;
+    padding: 18px;
+    font-size: 16px;
+    font-weight: 700;
+    border-radius: 16px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s;
+  }
+  .restart-btn:hover { background: #1a2f4a; }
+
+  @media (max-width: 600px) {
+    .type-grid, .type-results-grid { grid-template-columns: 1fr; }
+    .intro-title { font-size: 28px; }
+    .question-text { font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-icon">🎯</div>
+  <div>
+    <div class="header-title">리더와 코드 맞추기</div>
+    <div class="header-sub">나의 리더의 업무 유형 진단</div>
+  </div>
+</div>
+
+<!-- INTRO -->
+<div id="screen-intro" class="screen active">
+  <div class="intro-wrap">
+    <div class="intro-badge">📋 리더십 진단</div>
+    <h1 class="intro-title">나의 리더의<br><span>업무 유형</span>은?</h1>
+    <p class="intro-desc">
+      총 30문항으로 구성된 진단을 통해<br>
+      내 리더의 업무 스타일과 나와의 코드 일치도를 파악하고<br>
+      실질적인 피드백 포인트를 제공합니다.
+    </p>
+    <div class="type-grid">
+      <div class="type-card yellow">
+        <div class="num">01</div>절차 중시형
+      </div>
+      <div class="type-card green">
+        <div class="num">01</div>결과 중시형
+      </div>
+      <div class="type-card yellow">
+        <div class="num">02</div>정보독점형
+      </div>
+      <div class="type-card green">
+        <div class="num">02</div>정보 공유형
+      </div>
+      <div class="type-card yellow">
+        <div class="num">03</div>감독자형
+      </div>
+      <div class="type-card green">
+        <div class="num">03</div>자유방임형
+      </div>
+      <div class="type-card yellow">
+        <div class="num">04</div>아이디어 중시형
+      </div>
+      <div class="type-card green">
+        <div class="num">04</div>데이터 중시형
+      </div>
+      <div class="type-card yellow">
+        <div class="num">05</div>모험추구형
+      </div>
+      <div class="type-card green">
+        <div class="num">05</div>안정추구형
+      </div>
+    </div>
+    <button class="start-btn" onclick="startQuiz()">진단 시작하기 →</button>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div id="screen-quiz" class="screen">
+  <div class="quiz-wrap">
+    <div class="progress-label" id="progress-label"></div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progress-bar"></div>
+    </div>
+    <div id="question-container"></div>
+    <div class="quiz-nav">
+      <button class="nav-btn" id="btn-prev" onclick="prevQuestion()">← 이전</button>
+      <button class="nav-btn primary" id="btn-next" onclick="nextQuestion()">다음 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div id="screen-result" class="screen">
+  <div class="result-wrap">
+    <div class="result-header">
+      <h2>🎯 진단 결과</h2>
+      <p>리더와의 코드 일치도를 분석했습니다</p>
+    </div>
+    <div id="result-content"></div>
+  </div>
+</div>
+
+<script>
+// ========== QUESTIONS DATA ==========
+// Each pair: [leftType(yellow), rightType(green)]
+// Score 1-5: 1=strongly left, 5=strongly right
+const pairs = [
+  {
+    left: '절차 중시형',
+    right: '결과 중시형',
+    leftColor: 'yellow',
+    questions: [
+      { text: '나의 리더는 업무 진행 시 규정과 절차를 먼저 확인하도록 강조한다.', leftLabel: '매우 그렇다', rightLabel: '전혀 그렇지 않다' },
+      { text: '나의 리더는 중간 과정보다 최종 결과물의 품질을 더 중요하게 생각한다.', leftLabel: '전혀 그렇지 않다', rightLabel: '매우 그렇다' },
+      { text: '나의 리더는 새로운 방식보다 검증된 방법을 선호하며 리스크를 최소화하려 한다.', leftLabel: '매우 그렇다', rightLabel: '전혀 그렇지 않다' },
+    ]
+  },
+  {
+    left: '정보독점형',
+    right: '정보 공유형',
+    leftColor: 'yellow',
+    questions: [
+      { text: '나의 리더는 팀원에게 필요한 정보를 사전에 자발적으로 공유한다.', leftLabel: '전혀 그렇지 않다', rightLabel: '매우 그렇다' },
+      { text: '나의 리더에게 업무 정보를 요청할 때, 충분한 이유를 설명해야 한다.', leftLabel: '매우 그렇다', rightLabel: '전혀 그렇지 않다' },
+      { text: '나의 리더는 팀 회의에서 모든 관련 정보를 투명하게 공개한다.', leftLabel: '전혀 그렇지 않다', rightLabel: '매우 그렇다' },
+    ]
+  },
+  {
+    left: '감독자형',
+    right: '자유방임형',
+    leftColor: 'yellow',
+    questions: [
+      { text: '나의 리더는 업무 진행 중에 자주 중간 점검을 요청한다.', leftLabel: '매우 그렇다', rightLabel: '전혀 그렇지 않다' },
+      { text: '나의 리더는 팀원이 스스로 방법을 결정하고 자율적으로 일하도록 맡긴다.', leftLabel: '전혀 그렇지 않다', rightLabel: '매우 그렇다' },
+      { text: '나의 리더는 세부 업무 방식에 구체적인 지시를 내린다.', leftLabel: '매우 그렇다', rightLabel: '전혀 그렇지 않다' },
+    ]
+  },
+  {
+    left: '아이디어 중시형',
+    right: '데이터 중시형',
+    leftColor: 'yellow',
+    questions: [
+      { text: '나의 리더는 보고 시 데이터와 수치 근거를 중시한다.', leftLabel: '전혀 그렇지 않다', rightLabel: '매우 그렇다' },
+      { text: '나의 리더는 새롭고 창의적인 아이디어 제안을 환영하고 적극 검토한다.', leftLabel: '매우 그렇다', rightLabel: '전혀 그렇지 않다' },
+      { text: '나의 리더는 의사결정 시 논리적·객관적 분석을 우선시한다.', leftLabel: '전혀 그렇지 않다', rightLabel: '매우 그렇다' },
+    ]
+  },
+  {
+    left: '모험추구형',
+    right: '안정추구형',
+    leftColor: 'yellow',
+    questions: [
+      { text: '나의 리더는 불확실하더라도 혁신적인 시도를 독려한다.', leftLabel: '매우 그렇다', rightLabel: '전혀 그렇지 않다' },
+      { text: '나의 리더는 안정적이고 예측 가능한 방향을 선호한다.', leftLabel: '전혀 그렇지 않다', rightLabel: '매우 그렇다' },
+      { text: '나의 리더는 실패 가능성이 있더라도 도전적인 목표를 설정한다.', leftLabel: '매우 그렇다', rightLabel: '전혀 그렇지 않다' },
+    ]
+  }
+];
+
+// Flatten questions
+const allQuestions = [];
+pairs.forEach((pair, pi) => {
+  pair.questions.forEach((q, qi) => {
+    allQuestions.push({ ...q, pairIndex: pi, pair });
+  });
+});
+
+const likertLabels = ['전혀 그렇지 않다', '그렇지 않다', '보통이다', '그렇다', '매우 그렇다'];
+let answers = new Array(allQuestions.length).fill(null);
+let current = 0;
+
+function startQuiz() {
+  showScreen('quiz');
+  renderQuestion();
+}
+
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+}
+
+function renderQuestion() {
+  const total = allQuestions.length;
+  const q = allQuestions[current];
+  const pct = ((current) / total) * 100;
+
+  document.getElementById('progress-label').textContent = `${current + 1} / ${total} 문항`;
+  document.getElementById('progress-bar').style.width = pct + '%';
+
+  const pairNum = String(q.pairIndex + 1).padStart(2, '0');
+  const badgeCls = 'left';
+  const badgeText = `${pairNum} ${q.pair.left} ↔ ${q.pair.right}`;
+
+  let html = `
+    <div class="question-card">
+      <div class="section-badge left">🏷 ${badgeText}</div>
+      <div class="question-number">Q${current + 1}</div>
+      <div class="question-text">${q.text}</div>
+      <div class="likert-wrap">
+  `;
+  likertLabels.forEach((label, i) => {
+    const val = i + 1;
+    const sel = answers[current] === val ? 'selected' : '';
+    html += `
+      <label class="likert-option ${sel}" onclick="selectAnswer(${val}, this)">
+        <div class="likert-dot"></div>
+        <span>${val}점 — ${label}</span>
+      </label>
+    `;
+  });
+  html += `</div></div>`;
+  document.getElementById('question-container').innerHTML = html;
+
+  document.getElementById('btn-prev').disabled = current === 0;
+  document.getElementById('btn-next').textContent = current === total - 1 ? '결과 보기 🎯' : '다음 →';
+}
+
+function selectAnswer(val, el) {
+  answers[current] = val;
+  document.querySelectorAll('.likert-option').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function nextQuestion() {
+  if (answers[current] === null) {
+    alert('답변을 선택해주세요.');
+    return;
+  }
+  if (current < allQuestions.length - 1) {
+    current++;
+    renderQuestion();
+  } else {
+    showResults();
+  }
+}
+
+function prevQuestion() {
+  if (current > 0) { current--; renderQuestion(); }
+}
+
+// ========== RESULTS ==========
+function showResults() {
+  showScreen('result');
+
+  // Calculate scores per pair
+  // Questions are designed so:
+  // - some are "right-leaning" (higher score = more right/green)
+  // - some are "left-leaning" (higher score = more left/yellow)
+  // Let's define: for each pair, compute "rightScore" (0-100)
+  
+  // Map: pairIndex -> list of {answer, direction}
+  // direction: 'right' means high score = right type
+  //            'left' means high score = left type
+  const directions = [
+    ['left', 'right', 'left'],   // pair 0
+    ['right', 'left', 'right'],  // pair 1
+    ['left', 'right', 'left'],   // pair 2
+    ['right', 'left', 'right'],  // pair 3
+    ['left', 'right', 'left'],   // pair 4
+  ];
+
+  const pairScores = pairs.map((pair, pi) => {
+    const qs = allQuestions.filter(q => q.pairIndex === pi);
+    let rightTotal = 0;
+    qs.forEach((q, qi) => {
+      const ans = answers[allQuestions.indexOf(q)];
+      const dir = directions[pi][qi];
+      if (dir === 'right') rightTotal += ans;
+      else rightTotal += (6 - ans); // invert
+    });
+    const max = qs.length * 5;
+    const rightPct = Math.round((rightTotal / max) * 100);
+    const leftPct = 100 - rightPct;
+    return { pair, rightPct, leftPct };
+  });
+
+  // Determine dominant type per pair
+  const feedback = pairScores.map(({ pair, rightPct, leftPct }) => {
+    const gap = Math.abs(rightPct - leftPct);
+    const dominant = rightPct >= leftPct ? 'right' : 'left';
+    return { pair, rightPct, leftPct, gap, dominant };
+  });
+
+  // Build HTML
+  let html = '';
+
+  // Radar chart
+  html += `
+    <div class="chart-section">
+      <h3>📊 유형별 성향 분포 (레이더 차트)</h3>
+      <div class="chart-container">
+        <canvas id="radarChart"></canvas>
+      </div>
+    </div>
+  `;
+
+  // Bar chart
+  html += `
+    <div class="chart-section">
+      <h3>📈 좌측(절차) vs 우측(결과) 유형 점수 비교</h3>
+      <div class="chart-container" style="height:260px">
+        <canvas id="barChart"></canvas>
+      </div>
+    </div>
+  `;
+
+  // Per-pair cards
+  html += `<div class="type-results-grid">`;
+  feedback.forEach(({ pair, rightPct, leftPct }) => {
+    html += `
+      <div class="type-result-card yellow-card">
+        <div class="label">🟡 좌측 유형</div>
+        <div class="name">${pair.left}</div>
+        <div class="score">${leftPct}<span style="font-size:18px">%</span></div>
+        <div class="score-bar-bg"><div class="score-bar yellow-bar" style="width:${leftPct}%"></div></div>
+      </div>
+      <div class="type-result-card green-card">
+        <div class="label">🟢 우측 유형</div>
+        <div class="name">${pair.right}</div>
+        <div class="score">${rightPct}<span style="font-size:18px">%</span></div>
+        <div class="score-bar-bg"><div class="score-bar green-bar" style="width:${rightPct}%"></div></div>
+      </div>
+    `;
+  });
+  html += `</div>`;
+
+  // Feedback points
+  html += `<div class="feedback-section"><h3>💡 피드백 포인트</h3>`;
+  
+  const feedbackData = {
+    0: {
+      left: { title: '절차 중시형 리더', desc: '규정과 프로세스를 강조합니다. 업무 시작 전 절차 확인, 문서화를 철저히 하고, 변경 사항은 미리 협의하세요.' },
+      right: { title: '결과 중시형 리더', desc: '성과와 가시적 성취를 중시합니다. 중간 보고보다 명확한 결과물과 KPI를 준비하고 임팩트를 강조하세요.' },
+    },
+    1: {
+      left: { title: '정보독점형 리더', desc: '정보 요청 시 반드시 필요한 이유와 맥락을 먼저 설명하세요. 신뢰를 쌓으면 정보 접근이 용이해집니다.' },
+      right: { title: '정보 공유형 리더', desc: '정보를 자유롭게 공유하는 환경을 적극 활용하세요. 습득한 정보를 팀에 확산하는 역할을 맡으면 신뢰가 높아집니다.' },
+    },
+    2: {
+      left: { title: '감독자형 리더', desc: '자율성을 원한다면 먼저 꼼꼼한 보고로 신뢰를 구축하세요. 주도적 중간 보고가 마이크로매니지먼트를 줄입니다.' },
+      right: { title: '자유방임형 리더', desc: '자율적 환경에서는 스스로 목표와 마감을 관리하는 능력이 핵심입니다. 필요할 때 능동적으로 피드백을 요청하세요.' },
+    },
+    3: {
+      left: { title: '아이디어 중시형 리더', desc: '창의적 제안을 적극적으로 하되, 실현 가능성과 구체적 실행 계획을 함께 준비하세요.' },
+      right: { title: '데이터 중시형 리더', desc: '모든 제안에 수치와 근거를 준비하세요. 주관적 판단보다 객관적 데이터로 설득하는 것이 효과적입니다.' },
+    },
+    4: {
+      left: { title: '모험추구형 리더', desc: '도전적 아이디어와 혁신적 접근을 제안하는 팀원을 선호합니다. 실패를 두려워하지 않는 태도를 보여주세요.' },
+      right: { title: '안정추구형 리더', desc: '변화보다 안정과 예측 가능성을 중시합니다. 리스크 관리 방안을 함께 제시하면 신뢰도가 높아집니다.' },
+    },
+  };
+
+  feedback.forEach(({ pair, rightPct, leftPct, gap, dominant }, pi) => {
+    const typeName = dominant === 'right' ? pair.right : pair.left;
+    const fbKey = dominant === 'right' ? 'right' : 'left';
+    const fb = feedbackData[pi][fbKey];
+    const alertCls = gap > 40 ? 'gap-alert' : 'match-ok';
+    const icon = gap > 40 ? '⚠️' : '✅';
+    html += `
+      <div class="feedback-item ${alertCls}">
+        <div class="feedback-icon">${icon}</div>
+        <div>
+          <div class="feedback-title">${fb.title} (${dominant === 'right' ? rightPct : leftPct}%)</div>
+          <div class="feedback-desc">${fb.desc}</div>
+        </div>
+      </div>
+    `;
+  });
+  html += `</div>`;
+
+  html += `<button class="restart-btn" onclick="restart()">🔄 다시 진단하기</button>`;
+
+  document.getElementById('result-content').innerHTML = html;
+
+  // === Render Charts ===
+  const leftScores = feedback.map(f => f.leftPct);
+  const rightScores = feedback.map(f => f.rightPct);
+  const leftLabels = pairs.map(p => p.left);
+  const rightLabels = pairs.map(p => p.right);
+
+  // Radar
+  new Chart(document.getElementById('radarChart'), {
+    type: 'radar',
+    data: {
+      labels: pairs.map(p => p.left + ' ↔\n' + p.right),
+      datasets: [
+        {
+          label: '좌측 유형 (노란)',
+          data: leftScores,
+          backgroundColor: 'rgba(245,197,24,0.2)',
+          borderColor: '#F5C518',
+          borderWidth: 2,
+          pointBackgroundColor: '#F5C518',
+        },
+        {
+          label: '우측 유형 (초록)',
+          data: rightScores,
+          backgroundColor: 'rgba(46,204,113,0.2)',
+          borderColor: '#2ECC71',
+          borderWidth: 2,
+          pointBackgroundColor: '#2ECC71',
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        r: {
+          min: 0, max: 100,
+          ticks: { stepSize: 25, font: { size: 10 } },
+          pointLabels: { font: { size: 11, family: 'Noto Sans KR' } }
+        }
+      },
+      plugins: { legend: { position: 'bottom', labels: { font: { family: 'Noto Sans KR' } } } }
+    }
+  });
+
+  // Bar
+  const barLabels = pairs.map((p, i) => [`${i+1}. ${p.left}`, `↔ ${p.right}`]);
+  new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: {
+      labels: pairs.map((p, i) => `${i+1}번 쌍`),
+      datasets: [
+        {
+          label: '좌측 유형 %',
+          data: leftScores,
+          backgroundColor: 'rgba(245,197,24,0.8)',
+          borderRadius: 6,
+        },
+        {
+          label: '우측 유형 %',
+          data: rightScores,
+          backgroundColor: 'rgba(46,204,113,0.8)',
+          borderRadius: 6,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        y: { min: 0, max: 100, ticks: { stepSize: 25 } },
+        x: { ticks: { font: { family: 'Noto Sans KR' } } }
+      },
+      plugins: {
+        legend: { position: 'bottom', labels: { font: { family: 'Noto Sans KR' } } },
+        tooltip: {
+          callbacks: {
+            label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y}%`
+          }
+        }
+      }
+    }
+  });
+}
+
+function restart() {
+  answers = new Array(allQuestions.length).fill(null);
+  current = 0;
+  showScreen('intro');
+}
+</script>
+</body>
+</html>
